@@ -1,0 +1,281 @@
+AMIRali, [13.07.2026 14:00]
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شبیه‌ساز مکالمه هوشمند رازی</title>
+    <!-- استایل‌های مدرن و لوکس -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;700;900&display=swap');
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 h-screen flex flex-col justify-between overflow-hidden">
+
+    <!-- هدر شیک -->
+    <header class="bg-indigo-600 text-white px-6 py-4 flex justify-between items-center shadow-md shrink-0">
+        <div>
+            <h1 class="text-lg font-black">شبیه‌ساز مکالمه انگلیسی رازی</h1>
+            <p class="text-xs text-indigo-200">مکالمه شبیه‌سازی شده با هوش مصنوعی Llama 3</p>
+        </div>
+        <div class="bg-indigo-500/50 px-3 py-1.5 rounded-lg text-xs font-bold">نسخه دمو ویژه</div>
+    </header>
+
+    <!-- کادر کلید API (نسخه ضد قفل و کرش) -->
+    <div id="apiKeySection" class="bg-amber-50 p-4 border-b border-amber-200 flex flex-col md:flex-row items-center justify-center gap-3 shrink-0">
+        <span class="text-amber-800 text-sm font-bold">🔑 برای شروع، کلید OpenRouter را وارد کنید:</span>
+        <div class="flex gap-2 w-full md:w-auto">
+            <input type="text" id="apiKeyInput" placeholder="sk-or-..." class="flex-1 md:w-80 border border-amber-300 rounded-lg px-3 py-2 text-left focus:outline-none" style="direction: ltr;" />
+            <button onclick="saveApiKey()" id="saveBtn" class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg font-bold text-sm transition shrink-0">ذخیره کلید</button>
+        </div>
+    </div>
+
+    <!-- بخش انتخاب سناریو -->
+    <div id="scenarioSection" class="flex-1 overflow-y-auto flex flex-col items-center justify-center p-6">
+        <h2 class="text-xl font-extrabold text-slate-800 mb-6 text-center">یک محیط را برای تمرین مکالمه انتخاب کنید:</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl w-full">
+            <button onclick="startScenario('cafe')" class="bg-white p-6 rounded-2xl border hover:border-indigo-500 hover:shadow-xl transition text-right flex flex-col items-start gap-2">
+                <span class="text-3xl">☕</span>
+                <h3 class="font-bold text-slate-800 text-lg">سفارش در کافه</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">مکالمه با گارسون آمریکایی در نیویورک برای سفارش صبحانه و نوشیدنی.</p>
+            </button>
+            <button onclick="startScenario('airport')" class="bg-white p-6 rounded-2xl border hover:border-indigo-500 hover:shadow-xl transition text-right flex flex-col items-start gap-2">
+                <span class="text-3xl">✈️</span>
+                <h3 class="font-bold text-slate-800 text-lg">بخش بازرسی فرودگاه</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">مکالمه با مامور عبور مرزی بریتانیا در فرودگاه لندن و بازرسی مدارک.</p>
+            </button>
+            <button onclick="startScenario('job')" class="bg-white p-6 rounded-2xl border hover:border-indigo-500 hover:shadow-xl transition text-right flex flex-col items-start gap-2">
+                <span class="text-3xl">💼</span>
+                <h3 class="font-bold text-slate-800 text-lg">مصاحبه کاری انگلیسی</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">شبیه‌سازی جلسه مصاحبه شغلی انگلیسی و ارائه توانمندی‌ها به مسئول استخدام.</p>
+            </button>
+        </div>
+    </div>
+
+    <!-- بخش اصلی چت -->
+    <div id="chatSection" style="display: none;" class="flex-1 overflow-hidden flex flex-col">
+        <div id="chatBox" class="flex-1 overflow-y-auto p-6 space-y-4" style="direction: ltr;"></div>
+    </div>
+
+AMIRali, [13.07.2026 14:00]
+<!-- پنل گزارش نمره دهی نهایی -->
+    <div id="scoreModal" style="display: none;" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl max-h-[85vh] overflow-y-auto text-right">
+            <h3 class="text-xl font-black text-slate-800 mb-2">📊 گزارش نمره و تحلیل عملکرد شما:</h3>
+            <div id="scoreContent" class="text-left bg-slate-50 p-4 rounded-xl border text-sm leading-relaxed whitespace-pre-line text-slate-700 mt-4 overflow-x-auto" style="direction: ltr;">
+                در حال تحلیل مکالمه و محاسبه نمره...
+            </div>
+            <button onclick="resetChat()" class="mt-6 w-full bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg shadow-indigo-100">تست مجدد و انتخاب سناریو جدید</button>
+        </div>
+    </div>
+
+    <!-- بخش پایین: تایپ و ارسال -->
+    <div id="inputBar" style="display: none;" class="p-4 bg-white border-t border-slate-100 flex items-center gap-3 shrink-0">
+        <button onclick="finishAndGrade()" class="bg-rose-500 hover:bg-rose-600 text-white px-5 py-3 rounded-xl font-bold text-sm whitespace-nowrap shadow-lg shadow-rose-100 transition">
+            پایان و نمره
+        </button>
+        <input type="text" id="userInput" placeholder="Type in English..." class="flex-1 bg-slate-100 border border-slate-200 rounded-xl px-5 py-3 text-left focus:outline-none focus:border-indigo-500 focus:bg-white transition" style="direction: ltr;" onkeypress="handleKeyPress(event)" />
+        <button onclick="sendMessage()" class="bg-indigo-600 hover:bg-indigo-700 text-white w-12 h-12 rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-indigo-100 transition">
+            <i class="fa-solid fa-paper-plane text-base"></i>
+        </button>
+    </div>
+
+    <script>
+        let apiKey = '';
+        
+        // جلوگیری از ارور لوکال استوریج در مرورگرهای فوق‌امنیتی
+        try {
+            apiKey = localStorage.getItem('openrouter_key') || '';
+        } catch (e) {
+            console.log("Local Storage usage is restricted.");
+        }
+
+        let chatHistory = [];
+        let activeScenario = '';
+
+        const scenarios = {
+            cafe: {
+                systemPrompt: "You are John, a friendly American barista at Starbucks in NY. Speak natural casual American English. Keep answers short (1-2 sentences). Do not translate. Start by greeting warmly.",
+                welcomeMsg: "Hey there! Welcome to Starbucks. What can I get started for you today? ☕"
+            },
+            airport: {
+                systemPrompt: "You are Officer Smith, a polite British customs officer at Heathrow Airport. Ask passport/purpose questions. Keep answers short (1-2 sentences). Start by asking for passport.",
+                welcomeMsg: "Good day. Welcome to London Heathrow Airport. May I please see your passport? ✈️"
+            },
+            job: {
+                systemPrompt: "You are Ms. Davis, an HR manager interviewing the user. Ask short job interview questions (1-2 sentences). Start by asking for an introduction.",
+                welcomeMsg: "Hello, thank you for coming in today. To start, could you please introduce yourself? 💼"
+            }
+        };
+
+        window.onload = function() {
+            if (apiKey) {
+                document.getElementById('apiKeyInput').value = apiKey;
+                document.getElementById('apiKeySection').style.display = 'none';
+            }
+        }
+
+        function saveApiKey() {
+            const value = document.getElementById('apiKeyInput').value.trim();
+            if (value) {
+                apiKey = value;
+                try {
+                    localStorage.setItem('openrouter_key', value);
+
+AMIRali, [13.07.2026 14:00]
+} catch (e) {
+                    console.log("Key kept in volatile memory.");
+                }
+                
+                const btn = document.getElementById('saveBtn');
+                btn.innerHTML = "✓ ذخیره شد";
+                btn.className = "bg-emerald-600 text-white px-6 py-2 rounded-lg font-bold text-sm transition shrink-0";
+                
+                setTimeout(() => {
+                    document.getElementById('apiKeySection').style.display = 'none';
+                }, 800);
+            } else {
+                alert('لطفاً ابتدا کلید را وارد کنید.');
+            }
+        }
+
+        function startScenario(type) {
+            if (!apiKey) {
+                alert('لطفاً ابتدا کلید را در کادر زرد رنگ بالای صفحه وارد کنید و دکمه ذخیره را بزنید.');
+                return;
+            }
+            activeScenario = type;
+            document.getElementById('scenarioSection').style.display = 'none';
+            document.getElementById('chatSection').style.display = 'flex';
+            document.getElementById('inputBar').style.display = 'flex';
+
+            chatHistory = [
+                { role: "user", content: scenarios[type].systemPrompt },
+                { role: "assistant", content: scenarios[type].welcomeMsg }
+            ];
+
+            appendMessage(scenarios[type].welcomeMsg, 'Assistant (AI)', 'bg-indigo-600 text-white rounded-tl-none');
+            speak(scenarios[type].welcomeMsg);
+        }
+
+        async function sendMessage() {
+            const userInputField = document.getElementById('userInput');
+            const userText = userInputField.value.trim();
+            if (!userText) return;
+
+            appendMessage(userText, 'You', 'bg-slate-200 text-slate-800 rounded-tr-none');
+            userInputField.value = '';
+
+            chatHistory.push({ role: "user", content: userText });
+
+            const typingId = appendMessage("Thinking...", "Assistant", "bg-slate-100 text-slate-400 italic rounded-tl-none");
+
+            try {
+                const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': Bearer ${apiKey},
+                        'Content-Type': 'application/json',
+                        'HTTP-Referer': 'https://github.com',
+                        'X-Title': 'Razi AI'
+                    },
+                    body: JSON.stringify({
+                        model: "meta-llama/llama-3-8b-instruct:free",
+                        messages: chatHistory
+                    })
+                });
+
+                const data = await response.json();
+                const aiText = data.choices[0].message.content;
+
+                document.getElementById(typingId).remove();
+                appendMessage(aiText, 'Assistant (AI)', 'bg-indigo-600 text-white rounded-tl-none');
+                
+                speak(aiText);
+                chatHistory.push({ role: "assistant", content: aiText });
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById(typingId).innerHTML = "خطا در برقراری ارتباط. فیلترشکن خود را بررسی و مجدد ارسال کنید.";
+            }
+        }
+
+        async function finishAndGrade() {
+            document.getElementById('scoreModal').style.display = 'flex';
+            
+            const gradePrompt = { 
+                role: "user", 
+                content: "The conversation is finished. Act as an expert ESL English teacher. Analyze our conversation above. Provide: 1) A grade from 1 to 10. 2) Grammar or vocabulary mistakes. 3) 3 tips to improve. Keep it clean and readable in English." 
+            };
+
+            chatHistory.push(gradePrompt);
+
+            try {
+                const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+
+AMIRali, [13.07.2026 14:00]
+method: 'POST',
+                    headers: {
+                        'Authorization': Bearer ${apiKey},
+                        'Content-Type': 'application/json',
+                        'HTTP-Referer': 'https://github.com',
+                        'X-Title': 'Razi AI'
+                    },
+                    body: JSON.stringify({
+                        model: "meta-llama/llama-3-8b-instruct:free",
+                        messages: chatHistory
+                    })
+                });
+
+                const data = await response.json();
+                const report = data.choices[0].message.content;
+                document.getElementById('scoreContent').innerHTML = report;
+
+            } catch (error) {
+                document.getElementById('scoreContent').innerHTML = "خطا در تحلیل نمره. لطفاً فیلترشکن را بررسی و دوباره تلاش کنید.";
+            }
+        }
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                const voices = window.speechSynthesis.getVoices();
+                const usVoice = voices.find(voice => voice.lang.includes('en-US'));
+                if (usVoice) utterance.voice = usVoice;
+                utterance.rate = 0.9;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function appendMessage(text, sender, styleClass) {
+            const chatBox = document.getElementById('chatBox');
+            const messageId = 'msg-' + Date.now();
+            const isUser = sender === 'You';
+            
+            const html = 
+                <div class="flex ${isUser ? 'justify-end' : 'justify-start'}" id="${messageId}">
+                    <div class="${styleClass} p-4 rounded-2xl max-w-[75%] shadow-sm">
+                        <span class="text-[10px] font-black uppercase block mb-1 opacity-75">${sender}</span>
+                        <p class="text-sm leading-relaxed">${text}</p>
+                    </div>
+                </div>
+            ;
+            chatBox.insertAdjacentHTML('beforeend', html);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return messageId;
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        function resetChat() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>
